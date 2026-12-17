@@ -1,0 +1,17 @@
+{
+  "name": "ARGUS – Warehouse AMM MIFA",
+  "short_name": "ARGUS",
+  "description": "ARGUS – All-in-one Report & Goods Update System, Warehouse PT Antareja Mahada Makmur Site MIFA",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#1d1b45",
+  "theme_color": "#e30613",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
