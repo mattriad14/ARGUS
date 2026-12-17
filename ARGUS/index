@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ARGUS</title>
+<meta name="theme-color" content="#e30613">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ARGUS">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #1d1b45; font-family: 'Segoe UI', Roboto, Arial, sans-serif; overflow: hidden; }
+  #argus { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #f4f3fb; }
+  #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #fff; background: radial-gradient(600px 400px at 30% 20%, rgba(227,6,19,.45), transparent 60%), #1d1b45; transition: opacity .4s; z-index: 2; }
+  #splash img { width: 110px; height: 110px; border-radius: 26px; box-shadow: 0 16px 40px rgba(0,0,0,.4); }
+  #splash b { font-size: 22px; letter-spacing: .2em; }
+  #splash span { font-size: 13px; opacity: .75; }
+  #splash.hide { opacity: 0; pointer-events: none; }
+  .bar { width: 160px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .bar i { display: block; width: 40%; height: 100%; background: #e30613; animation: ld 1.1s ease-in-out infinite; }
+  @keyframes ld { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+  #installCard { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; background: rgba(29,27,69,.7); backdrop-filter: blur(4px); }
+  #installCard.show { display: flex; }
+  .card { width: min(420px, calc(100% - 32px)); padding: 26px; border-radius: 22px; background: #fff; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+  .card img { width: 84px; height: 84px; border-radius: 20px; }
+  .card h2 { margin: 12px 0 6px; color: #1d1b45; font-size: 20px; }
+  .card p { margin: 0 0 18px; color: #475467; font-size: 14px; line-height: 1.5; }
+  .card button { min-height: 46px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+  .card .go { background: #e30613; color: #fff; box-shadow: 0 10px 22px rgba(227,6,19,.3); }
+  .card .later { background: none; color: #667085; margin-left: 6px; }
+  #toast { position: fixed; left: 50%; bottom: 24px; z-index: 6; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px; background: #1d1b45; color: #fff; font-size: 13.5px; box-shadow: 0 10px 30px rgba(0,0,0,.35); display: none; }
+</style>
+</head>
+<body>
+<div id="splash"><img src="icon-512.png" alt=""><b>ARGUS</b><span>Warehouse AMM MIFA</span><div class="bar"><i></i></div></div>
+<iframe id="argus" title="ARGUS" allow="clipboard-read; clipboard-write; camera; microphone; geolocation; fullscreen; screen-wake-lock"></iframe>
+
+<div id="installCard"><div class="card">
+  <img src="icon-512.png" alt="">
+  <h2>Pasang ARGUS</h2>
+  <p id="installText">ARGUS akan terbuka di jendela sendiri, dengan ikon di desktop / taskbar / layar utama.</p>
+  <button type="button" class="go" id="installGo">📲 PASANG SEKARANG</button><button type="button" class="later" id="installLater">Nanti</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+  /* ====== SETEL DI SINI ======
+     Link web app ARGUS (Deploy > Manage deployments > Web app URL, berakhiran /exec). */
+  const ARGUS_URL = 'https://script.google.com/macros/s/AKfycbyg1AHZgO8_gM0Bm9gVE_liKwZfHyfyuKjxrikflkEm0NXxhHr4Bs6KWnJwL3D3dSkBmw/exec';
+
+  const frame = document.getElementById('argus');
+  const splash = document.getElementById('splash');
+  frame.src = ARGUS_URL + (ARGUS_URL.indexOf('?') > -1 ? '&' : '?') + 'app=pwa';
+  frame.addEventListener('load', function() { setTimeout(function() { splash.classList.add('hide'); }, 300); });
+  setTimeout(function() { splash.classList.add('hide'); }, 12000);
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function() {});
+
+  let deferred = null;
+  const standalone = function() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone === true;
+  };
+  const card = document.getElementById('installCard');
+  function toast(t) {
+    const el = document.getElementById('toast');
+    el.textContent = t; el.style.display = 'block';
+    clearTimeout(toast.t); toast.t = setTimeout(function() { el.style.display = 'none'; }, 6000);
+  }
+  async function doInstall() {
+    if (standalone()) { toast('ARGUS sudah terpasang sebagai aplikasi di perangkat ini.'); return; }
+    if (deferred) {
+      deferred.prompt();                       // jendela "Install app" dari Chrome / Edge
+      const res = await deferred.userChoice;
+      deferred = null;
+      card.classList.remove('show');
+      if (res && res.outcome === 'accepted') toast('ARGUS berhasil dipasang. Buka dari ikon ARGUS di desktop / Start Menu.');
+      return;
+    }
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    toast(ios ? 'iPhone/iPad: ketuk Bagikan → Tambahkan ke Layar Utama.'
+              : 'Jika jendela pasang tidak muncul: klik ikon pasang (⊕) di address bar, atau menu ⋮ → Instal ARGUS. Mungkin ARGUS sudah terpasang.');
+  }
+  window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    deferred = e;
+    if (/[?&]install=1/.test(location.search) && !standalone()) card.classList.add('show');
+  });
+  window.addEventListener('appinstalled', function() { deferred = null; card.classList.remove('show'); });
+  document.getElementById('installGo').addEventListener('click', doInstall);
+  document.getElementById('installLater').addEventListener('click', function() { card.classList.remove('show'); });
+
+  // Tombol "Pasang Aplikasi" di dalam ARGUS mengirim pesan ke halaman ini.
+  window.addEventListener('message', function(e) {
+    if (!/(\.googleusercontent\.com|script\.google\.com)$/.test(new URL(e.origin).hostname)) return;
+    const d = e.data || {};
+    if (d.type === 'argus-install') doInstall();
+  });
+  // Dibuka dengan ?install=1 di iPhone (tidak ada jendela pasang otomatis): tampilkan petunjuk.
+  if (/[?&]install=1/.test(location.search) && /iPhone|iPad|iPod/i.test(navigator.userAgent) && !standalone()) {
+    document.getElementById('installText').textContent = 'Di iPhone/iPad: ketuk tombol Bagikan (kotak dengan panah ke atas) → Tambahkan ke Layar Utama.';
+    document.getElementById('installGo').style.display = 'none';
+    card.classList.add('show');
+  }
+</script>
+</body>
+</html>
